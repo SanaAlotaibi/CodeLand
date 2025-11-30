@@ -4,6 +4,26 @@
 session_start();
 require_once 'db_config.php'; // يعرّف $conn
 
+function getUserPhoto($fileName) {
+    $defaultAvatar = 'images/default_avatar.jpeg';
+    if (empty($fileName)) return $defaultAvatar;
+
+    $baseDir = _DIR_;
+    $uploadDir = $baseDir . '/uploads/users/';
+    $uploadRel = 'uploads/users/';
+
+    if (is_file($uploadDir . $fileName)) {
+        return $uploadRel . htmlspecialchars($fileName) . '?v=' . @filemtime($uploadDir . $fileName);
+    }
+
+    if (is_file($baseDir . '/images/' . $fileName)) {
+        return 'images/' . htmlspecialchars($fileName);
+    }
+
+    return $defaultAvatar;
+}
+
+
 if (!isset($_SESSION['user_id']) || ($_SESSION['user_type'] ?? '') !== 'educator') {
     $_SESSION['login_error'] = "You must log in as an educator.";
     header("Location: login.php");
@@ -26,12 +46,8 @@ $st->close();
 if ($meRow) { $me = $meRow; }
 
 /* صورة البروفايل */
-$defaultAvatar = 'images/educatorUser.jpeg';
-$stored = $me['photoFileName'] ?? '';
-$avatar = $defaultAvatar;
-if ($stored && is_file(__DIR__ . '/uploads/users/' . $stored)) {
-    $avatar = 'uploads/users/' . $stored . '?v=' . @filemtime(__DIR__ . '/uploads/users/' . $stored);
-}
+$avatar = getUserPhoto($me['photoFileName'] ?? '');
+
 
 /* ================== الكويزات + المواضيع ================== */
 $quizzes = [];
